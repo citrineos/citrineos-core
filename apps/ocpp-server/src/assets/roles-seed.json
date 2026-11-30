@@ -13,7 +13,9 @@
         "show"
       ],
       "Authorizations": ["list", "show", "create", "edit", "delete"],
+      "AuthorizationAttempts": ["list"],
       "Transactions": ["access:events", "edit", "list", "show"],
+      "NetworkAlerts": ["list", "show"],
       "Tariffs": ["list", "show", "create", "edit", "delete"],
       "TenantPartners": ["list", "show", "create", "edit", "delete"]
     },
@@ -81,6 +83,7 @@
       "ocpp.smartcharging.getChargingProfiles",
       "ocpp.smartcharging.getCompositeSchedule",
       "ocpp.smartcharging.setChargingProfile",
+      "ocpp.transactions.clearTariffs",
       "ocpp.transactions.costUpdated",
       "ocpp.transactions.getTransactionStatus",
       "ocpp.transactions.setDefaultTariff",
@@ -92,6 +95,12 @@
       "ocpprouter.tlsReload.post",
       "ocpprouter.websocketMapping.delete",
       "ocpprouter.websocketMapping.put",
+      "payment.accounts.delete",
+      "payment.accounts.get",
+      "payment.accounts.put",
+      "payment.checkouts.cancel",
+      "payment.checkouts.get",
+      "payment.checkouts.settle",
       "permissions.get"
     ]
   },
@@ -108,7 +117,9 @@
         "list"
       ],
       "Authorizations": ["create", "edit", "list", "show"],
+      "AuthorizationAttempts": ["list"],
       "Transactions": ["access:events", "list", "show"],
+      "NetworkAlerts": ["list", "show"],
       "Tariffs": ["create", "edit", "list", "show"],
       "TenantPartners": ["create", "edit", "list", "show"]
     },
@@ -171,6 +182,7 @@
       "ocpp.smartcharging.getChargingProfiles",
       "ocpp.smartcharging.getCompositeSchedule",
       "ocpp.smartcharging.setChargingProfile",
+      "ocpp.transactions.clearTariffs",
       "ocpp.transactions.costUpdated",
       "ocpp.transactions.getTransactionStatus",
       "ocpp.transactions.setDefaultTariff",
@@ -178,7 +190,12 @@
       "ocpprouter.subscription.get",
       "ocpprouter.subscription.post",
       "ocpprouter.tlsReload.post",
-      "ocpprouter.websocketMapping.put"
+      "ocpprouter.websocketMapping.put",
+      "payment.accounts.get",
+      "payment.accounts.put",
+      "payment.checkouts.cancel",
+      "payment.checkouts.get",
+      "payment.checkouts.settle"
     ]
   },
   "partner": {
@@ -199,6 +216,8 @@
   "admin_partner": {
     "resources": {
       "Authorizations": ["list", "show", "create", "edit", "delete"],
+      "AuthorizationAttempts": ["list"],
+      "NetworkAlerts": ["list", "show"],
       "ChargingStations": [
         "access:configuration",
         "access:ocpp-messages",

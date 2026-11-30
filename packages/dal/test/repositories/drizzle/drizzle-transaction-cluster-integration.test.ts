@@ -862,6 +862,81 @@ describe('DrizzleTransactionRepository cluster reads', () => {
     ).rejects.toThrow(/More than one value found/);
   });
 
+  it('readTransactionWithStartTransactionByStationIdAndTransactionId hydrates the start row', async () => {
+    const station = await aStation(TENANT);
+    const tx = await aTransaction(TENANT, station.id, 'T-START');
+    await startTransactionRepo().create(TENANT, {
+      ocppConnectionName: STATION,
+      meterStart: 1500,
+      timestamp: new Date('2026-01-01T00:00:00.000Z'),
+      transactionDatabaseId: tx.id,
+      transactionCreatedAt: tx.createdAt,
+      connectorDatabaseId: station.connectorDatabaseId,
+    });
+
+    const found =
+      await transactionRepo().readTransactionWithStartTransactionByStationIdAndTransactionId(
+        TENANT,
+        STATION,
+        'T-START',
+      );
+
+    expect(found?.transactionId).toBe('T-START');
+    expect(found?.startTransaction?.meterStart).toBe(1500);
+  });
+
+  // The plain read leaves the relation unset, so a caller reading meterStart off it would
+  // silently skip totalKwh rather than fail.
+  it('readTransactionByStationIdAndTransactionId leaves startTransaction unset', async () => {
+    const station = await aStation(TENANT);
+    const tx = await aTransaction(TENANT, station.id, 'T-BARE');
+    await startTransactionRepo().create(TENANT, {
+      ocppConnectionName: STATION,
+      meterStart: 1500,
+      timestamp: new Date('2026-01-01T00:00:00.000Z'),
+      transactionDatabaseId: tx.id,
+      transactionCreatedAt: tx.createdAt,
+      connectorDatabaseId: station.connectorDatabaseId,
+    });
+
+    const found = await transactionRepo().readTransactionByStationIdAndTransactionId(
+      TENANT,
+      STATION,
+      'T-BARE',
+    );
+
+    expect(found?.transactionId).toBe('T-BARE');
+    expect(found?.startTransaction).toBeUndefined();
+  });
+
+  it('readTransactionWithStartTransactionByStationIdAndTransactionId returns the transaction when no start row exists', async () => {
+    const station = await aStation(TENANT);
+    await aTransaction(TENANT, station.id, 'T-NOSTART');
+
+    const found =
+      await transactionRepo().readTransactionWithStartTransactionByStationIdAndTransactionId(
+        TENANT,
+        STATION,
+        'T-NOSTART',
+      );
+
+    expect(found?.transactionId).toBe('T-NOSTART');
+    expect(found?.startTransaction).toBeUndefined();
+  });
+
+  it('readTransactionWithStartTransactionByStationIdAndTransactionId does not cross tenants', async () => {
+    const other = await aStation(OTHER_TENANT, 'CS-TX-OTHER');
+    await aTransaction(OTHER_TENANT, other.id, 'T-OTHER');
+
+    await expect(
+      transactionRepo().readTransactionWithStartTransactionByStationIdAndTransactionId(
+        TENANT,
+        'CS-TX-OTHER',
+        'T-OTHER',
+      ),
+    ).resolves.toBeUndefined();
+  });
+
   it('readAllActiveTransactionsByAuthorizationId returns only active rows for that authorization', async () => {
     const station = await aStation(TENANT);
     const authorizationId = await anAuthorization(TENANT, null);
@@ -878,6 +953,43 @@ describe('DrizzleTransactionRepository cluster reads', () => {
     );
 
     expect(rows.map((row) => row.transactionId)).toEqual(['T-ACTIVE']);
+  });
+
+  it('readTransactionById reads a transaction within its tenant', async () => {
+    const station = await aStation(TENANT);
+    const row = await aTransaction(TENANT, station.id, 'T-BY-ID');
+
+    expect((await transactionRepo().readTransactionById(TENANT, row.id))?.transactionId).toBe(
+      'T-BY-ID',
+    );
+    expect(await transactionRepo().readTransactionById(OTHER_TENANT, row.id)).toBeUndefined();
+  });
+
+  it('readLatestTransactionByAuthorizationId takes the newest since a moment, ended or not', async () => {
+    const station = await aStation(TENANT);
+    const authorizationId = await anAuthorization(TENANT, null);
+    await aTransaction(TENANT, station.id, 'T-OLD', { authorizationId, isActive: false });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const since = new Date();
+
+    expect(
+      await transactionRepo().readLatestTransactionByAuthorizationId(
+        TENANT,
+        authorizationId,
+        since,
+      ),
+    ).toBeUndefined();
+
+    await aTransaction(TENANT, station.id, 'T-NEW', { authorizationId, isActive: false });
+    expect(
+      (
+        await transactionRepo().readLatestTransactionByAuthorizationId(
+          TENANT,
+          authorizationId,
+          since,
+        )
+      )?.transactionId,
+    ).toBe('T-NEW');
   });
 
   it('getActiveTransactionByStationIdAndEvseId matches the OCPP evse id, not the Evses primary key', async () => {

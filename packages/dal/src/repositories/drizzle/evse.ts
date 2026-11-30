@@ -4,11 +4,7 @@
 
 import type { IEvseRepository } from '@dal/repositories/repositories.js';
 import type { EvseDto } from '@citrineos/types';
-import { and, eq } from 'drizzle-orm';
-import {
-  chargingStationTable,
-  tenantChargingStationTable,
-} from '../../db/drizzle/schema/charging-station.js';
+import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
 import {
   type ConnectorEntity,
   connectorTable,
@@ -16,8 +12,9 @@ import {
 } from '../../db/drizzle/schema/connector.js';
 import { type EvseEntity, evseTable, tenantEvseTable } from '../../db/drizzle/schema/evse.js';
 import { type Explicit } from '../../db/drizzle/types.js';
-import { DrizzleRepository, type DrizzleWriteContext } from './base.js';
+import { DrizzleRepository } from './base.js';
 import { toConnectorDto } from './connector.js';
+import { resolveStationId } from './resolve-station-id.js';
 
 // ─── Mapper ──────────────────────────────────────────────────────────────────
 // Maps a Drizzle entity (DB row) to the external EvseDto contract.
@@ -64,35 +61,6 @@ export class DrizzleEvseRepository
     return this.useTenantSchema ? tenantConnectorTable(tenantId) : connectorTable;
   }
 
-  private getChargingStationTable(tenantId: number): typeof chargingStationTable {
-    return this.useTenantSchema ? tenantChargingStationTable(tenantId) : chargingStationTable;
-  }
-
-  private async resolveStationId(
-    tenantId: number,
-    ocppConnectionName: string | undefined,
-    stationId: number | undefined,
-    ctx?: DrizzleWriteContext,
-  ): Promise<number | undefined> {
-    if (stationId != null || !ocppConnectionName) {
-      return stationId;
-    }
-
-    const stations = this.getChargingStationTable(tenantId);
-    const rows = await (ctx?.db ?? this.db)
-      .select({ id: stations.id })
-      .from(stations)
-      .where(
-        and(
-          eq(stations.ocppConnectionName, ocppConnectionName),
-          this.tenantFilter(stations, tenantId),
-        ),
-      )
-      .limit(1);
-
-    return rows[0]?.id;
-  }
-
   // ─── IEvseRepository methods ─────────────────────────────────────────────
 
   async readEvseByStationIdAndOcpp201EvseId(
@@ -100,7 +68,12 @@ export class DrizzleEvseRepository
     ocppConnectionName: string,
     ocpp201EvseId: number,
   ): Promise<EvseDto | undefined> {
-    const stationId = await this.resolveStationId(tenantId, ocppConnectionName, undefined);
+    const stationId = await resolveStationId(
+      this.db,
+      tenantId,
+      ocppConnectionName,
+      this.useTenantSchema,
+    );
     if (stationId === undefined) {
       return undefined;
     }
@@ -173,7 +146,12 @@ export class DrizzleEvseRepository
   ): Promise<{ evseId: number }> {
     // OCPP 1.6 has no native EVSE concept. Conservative default: each connector maps
     // to its own Evse.
-    const stationId = await this.resolveStationId(tenantId, ocppConnectionName, undefined);
+    const stationId = await resolveStationId(
+      this.db,
+      tenantId,
+      ocppConnectionName,
+      this.useTenantSchema,
+    );
     if (stationId === undefined) {
       throw new Error(
         `Cannot auto-commission an EVSE: no charging station named ` +
@@ -184,5 +162,56 @@ export class DrizzleEvseRepository
     const created = await this.insert(tenantId, { stationId });
 
     return { evseId: created.id! };
+  }
+
+  async readTenantIdByEvseDatabaseId(evseDatabaseId: number): Promise<number | undefined> {
+    if (this.useTenantSchema) {
+      // Each tenant's EVSEs live in that tenant's own schema, so there is no single table
+      // to look an EVSE up in before the tenant is known.
+      throw new Error('Resolving an EVSE to its tenant is not supported with schema-per-tenant');
+    }
+    const rows = await this.db
+      .select({ tenantId: evseTable.tenantId })
+      .from(evseTable)
+      .where(eq(evseTable.id, evseDatabaseId))
+      .limit(1);
+    return rows[0]?.tenantId;
+  }
+
+  async readEvseById(tenantId: number, id: number): Promise<EvseDto | undefined> {
+    const evse = await this.findById(tenantId, id);
+    if (!evse) {
+      return undefined;
+    }
+    const connectors = this.getConnectorTable(tenantId);
+    const connectorRows = (await this.db
+      .select()
+      .from(connectors)
+      .where(
+        and(eq(connectors.evseId, id), this.tenantFilter(connectors, tenantId)),
+      )) as ConnectorEntity[];
+    return { ...evse, connectors: connectorRows.map(toConnectorDto) };
+  }
+
+  async readEvsesByEmi3Id(emi3EvseId: string): Promise<EvseDto[]> {
+    if (this.useTenantSchema) {
+      // Each tenant's EVSEs live in that tenant's own schema: there is no one table to search.
+      throw new Error('Looking an EVSE up by eMI3 id is not supported with schema-per-tenant');
+    }
+    const normalized = emi3EvseId.replaceAll('*', '').toUpperCase();
+    if (!normalized) {
+      return [];
+    }
+    const rows = (await this.db
+      .select()
+      .from(evseTable)
+      .where(
+        and(
+          sql`upper(replace(${evseTable.evseId}, '*', '')) = ${normalized}`,
+          or(isNull(evseTable.removed), eq(evseTable.removed, false)),
+        ),
+      )
+      .orderBy(asc(evseTable.id))) as EvseEntity[];
+    return rows.map(toEvseDto);
   }
 }

@@ -44,14 +44,19 @@ const typecheck = (extraExclude: string[] = [], tsconfig = './tsconfig.json') =>
 // only at the root drops every suite back to the 10s default.
 const TIMEOUTS = { testTimeout: 30_000, hookTimeout: 60_000 };
 
-const nodeProject = (name: string, root: string, extraExclude: string[] = []) => ({
+const nodeProject = (
+  name: string,
+  root: string,
+  extraExclude: string[] = [],
+  tsconfig?: string,
+) => ({
   test: {
     name,
     root: r(root),
     environment: 'node' as const,
     include: testGlob,
     exclude: [...sharedExclude, ...extraExclude],
-    typecheck: typecheck(extraExclude),
+    typecheck: typecheck(extraExclude, tsconfig),
     ...TIMEOUTS,
   },
   resolve: { alias },
@@ -67,14 +72,29 @@ export default defineConfig({
       nodeProject('ocpp', './packages/ocpp'),
       nodeProject('dal', './packages/dal'),
       nodeProject('base', './packages/base'),
+      nodeProject('observability', './packages/observability'),
       nodeProject('ocpi', './packages/ocpi'),
       nodeProject('mock-msp', './apps/mock-msp'),
+      nodeProject('payment', './apps/payment', ['frontend/**']),
+      {
+        test: {
+          name: 'payment-frontend',
+          root: r('./apps/payment/frontend'),
+          environment: 'jsdom' as const,
+          include: testGlob,
+          exclude: sharedExclude,
+          setupFiles: ['./test/setup.ts'],
+          typecheck: typecheck(),
+          ...TIMEOUTS,
+        },
+      },
       // operator-ui owns its own Playwright e2e specs; vitest can't run them
       // (they call @playwright/test's test.use(), which only works under the
       // Playwright runner). Only that tests/ tree is excluded — unit tests
       // co-located under src do run here. They stay in tsconfig.json's scope
       // so `pnpm typecheck:test` still covers them.
       nodeProject('operator-ui', './apps/operator-ui', ['tests/**']),
+      nodeProject('ocpp-server', './apps/ocpp-server', [], './config/tsconfig.test.json'),
     ],
 
     // The testcontainers-backed integration suites annotate their beforeAll
@@ -99,9 +119,12 @@ export default defineConfig({
       include: [
         'packages/base/src/**',
         'packages/dal/src/**',
+        'packages/observability/src/**',
         'packages/ocpp/src/**',
         'packages/ocpi/src/**',
         'apps/mock-msp/src/**',
+        'apps/payment/src/**',
+        'apps/payment/frontend/src/**',
       ],
       thresholds: {
         lines: 75,

@@ -2,12 +2,15 @@ packages:
   - "packages/types"
   - "packages/base"
   - "packages/dal"
+  - "packages/observability"
   - "packages/ocpp"
   - "packages/ocpi"
   - "apps/ocpp-server"
   - "apps/ocpi-server"
   - "apps/operator-ui"
   - "apps/mock-msp"
+  - "apps/payment"
+  - "apps/payment/frontend"
 
 # Single source of truth for any dependency used by more than one workspace package.
 # Reference it as `"<name>": "catalog:"` in the package.json; bump it here once.
@@ -33,9 +36,9 @@ catalog:
   "@playwright/test": 1.64.1
 
   # -- HTTP / Fastify --
-  fastify: 5.12.5
+  fastify: 5.12.8
   "@fastify/auth": 5.1.2
-  "@fastify/swagger": 9.9.2
+  "@fastify/swagger": 9.9.4
   "@fastify/swagger-ui": 5.2.6
   "@fastify/type-provider-json-schema-to-ts": 4.0.1
 
@@ -68,12 +71,12 @@ catalog:
   jsonwebtoken: 9.0.3
   jsrsasign: 11.1.5
   jwks-rsa: 4.1.0
-  "@peculiar/webcrypto": 1.7.1
-  pkijs: 3.4.1
+  "@peculiar/webcrypto": 1.7.2
+  pkijs: 3.4.3
   pvutils: 1.2.0
 
   # -- Runtime & infrastructure --
-  awilix: 13.0.5
+  awilix: 13.0.6
   reflect-metadata: 0.2.2
   tslog: 5.1.0
   uuid: 11.1.1
@@ -82,14 +85,21 @@ catalog:
   bufferutil: 4.1.0
   utf-8-validate: 6.0.6
   "@opentelemetry/api": 1.9.1
-  "@aws-sdk/client-s3": 3.1148.0
+  "@aws-sdk/client-s3": 3.1169.0
   "@google-cloud/storage": 7.22.0
+
+  # -- Frontend --
+  react: 19.1.4
+  react-dom: 19.1.4
+  tailwindcss: 4.3.3
 
   # -- Types --
   "@types/amqplib": 0.10.8
   "@types/jsonwebtoken": 9.0.10
   "@types/node": 25.9.9
   "@types/pg": 8.23.1
+  "@types/react": 19.3.0
+  "@types/react-dom": 19.3.0
   "@types/uuid": 9.0.8
   "@types/validator": 13.15.10
   "@types/ws": 8.18.1

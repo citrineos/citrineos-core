@@ -69,6 +69,9 @@ export const ChargingProfilePurposeEnumSchema = z.enum([
   'ChargingStationMaxProfile',
   'TxDefaultProfile',
   'TxProfile',
+  // OCPP 2.1 additions.
+  'PriorityCharging',
+  'LocalGeneration',
 ]);
 
 export const ChargingRateUnitEnumSchema = z.enum(['W', 'A']);
@@ -549,6 +552,12 @@ export const SecurityEventNotificationTypeEnumSchema = z.enum([
   'InvalidTLSCipherSuite',
   'MaintenanceLoginAccepted',
   'MaintenanceLoginFailed',
+  // OCPP 1.6 Security Whitepaper
+  'FailedToAuthenticateAtCentralSystem',
+  'CentralSystemFailedToAuthenticate',
+  'InvalidCentralSystemCertificate',
+  'InvalidChargePointCertificate',
+  'DiscardedRenewedClientCertificate',
 ]);
 
 export const SendLocalListStatusEnumSchema = z.enum(['Accepted', 'Failed', 'VersionMismatch']);

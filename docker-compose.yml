@@ -9,13 +9,16 @@
 #   pnpm citrine --local    # build server + UI from local source
 #   pnpm citrine --solo     # ocpp-server only (no UI)
 #   pnpm citrine --ocpi     # add the OCPI server
+#   pnpm citrine --payment  # add the payment server and its driver pages
 #
-# Profiles: `ui` adds the operator UI, `ocpi` adds the OCPI server. The
+# Profiles: `ui` adds the operator UI, `ocpi` adds the OCPI server, `payment` adds the payment
+# server and its driver pages. The
 # infrastructure services and `citrine` (the OCPP server) are always on.
 # Published images come from ghcr.io (built by push-release-tagged-server.yml,
 # push-release-tagged-operator-ui.yml, and push-release-tagged-ocpi.yml). The
 # OCPI image is published starting with the first release tag; until then,
-# `--ocpi` without `--local` will fail to pull (use `--local` to build it).
+# `--ocpi` without `--local` will fail to pull (use `--local` to build it). No payment image is
+# published yet, so `--payment` always builds it from local source.
 services:
   citrine:
     image: ghcr.io/citrineos/citrineos-server:latest
@@ -26,34 +29,34 @@ services:
       - ./apps/ocpp-server/src/assets/roles-seed.json:/usr/local/apps/citrineos/apps/ocpp-server/dist/assets/roles-seed.json
     environment:
       # Which process this container runs (EventGroup): 'all' = router + every module + APIs.
-      APP_NAME: 'all'
+      APP_NAME: "all"
       # Read by entrypoint.sh, not by the config loader.
-      DB_STRATEGY: 'migrate'
+      DB_STRATEGY: "migrate"
       # ── SystemConfig overrides ──
       # Every field of packages/types/src/config/types.ts can be set as
       # CITRINEOS_<PATH_TO_FIELD> (case-insensitive, one segment per underscore, e.g.
       # CITRINEOS_TIMEOUTS_MAXCALLLENGTHSECONDS). Values are JSON-parsed, falling back
       # to the raw string. The schema defaults are the local-dev values, so only what
       # actually differs inside Docker is listed here.
-      CITRINEOS_HOST: '0.0.0.0'
-      CITRINEOS_DATABASE_HOST: 'ocpp-db'
-      CITRINEOS_MESSAGEBROKER_AMQP_URL: 'amqp://guest:guest@amqp-broker:5672'
-      CITRINEOS_TIMEOUTS_MAXCALLLENGTHSECONDS: '20'
+      CITRINEOS_HOST: "0.0.0.0"
+      CITRINEOS_DATABASE_HOST: "ocpp-db"
+      CITRINEOS_MESSAGEBROKER_AMQP_URL: "amqp://guest:guest@amqp-broker:5672"
+      CITRINEOS_TIMEOUTS_MAXCALLLENGTHSECONDS: "20"
       # The fileAccess root, which websocket-servers.json, the TLS material and the ACME
       # account key are all read relative to. Absolute on purpose: the schema default is
       # relative to the process working directory, and that differs between image
       # generations (repo root in the fat image, the app directory in the slim one).
       # dist/assets is populated by the build's copy-assets step and present in both.
-      CITRINEOS_FILEACCESS_LOCAL_DEFAULTFILEPATH: '/usr/local/apps/citrineos/apps/ocpp-server/dist/assets'
+      CITRINEOS_FILEACCESS_LOCAL_DEFAULTFILEPATH: "/usr/local/apps/citrineos/apps/ocpp-server/dist/assets"
       # The Swagger logo is the one path read straight from the filesystem instead of
       # through fileAccess, so it needs the full path too.
-      CITRINEOS_SWAGGER_LOGOPATH: '/usr/local/apps/citrineos/apps/ocpp-server/dist/assets/logo.png'
+      CITRINEOS_SWAGGER_LOGOPATH: "/usr/local/apps/citrineos/apps/ocpp-server/dist/assets/logo.png"
 
       # Certificate authorities are opt-in and off by default; the stack turns both on.
       # '{}' takes every default of the block: the Hubject test PKI, and ACME against the
       # Let's Encrypt staging directory with the account key from the fileAccess root.
-      CITRINEOS_INTEGRATIONS_V2GCA: '{}'
-      CITRINEOS_INTEGRATIONS_CHARGINGSTATIONCA: '{}'
+      CITRINEOS_INTEGRATIONS_V2GCA: "{}"
+      CITRINEOS_INTEGRATIONS_CHARGINGSTATIONCA: "{}"
     depends_on:
       ocpp-db:
         condition: service_healthy
@@ -67,9 +70,10 @@ services:
       - 8443:8443
       - 8444:8444
       - 9229:9229
+      - 9464:9464
     healthcheck:
       test: [
-          'CMD-SHELL',
+          "CMD-SHELL",
           "node -e \"const net = require(\\\"net\\\"); const client =
           net.createConnection(8080, \\\"127.0.0.1\\\", () => { client.end();
           process.exit(0); }); client.on(\\\"error\\\", () =>
@@ -88,6 +92,11 @@ services:
       - ui
     env_file:
       - ./apps/operator-ui/.env.local
+    environment:
+      # The payment app, set by `pnpm citrine --payment`; empty (no payment links) without it.
+      # These override .env.local, whose localhost URLs only work outside a container.
+      PAYMENT_URL: ${CITRINE_UI_PAYMENT_URL:-}
+      PAYMENT_PUBLIC_URL: ${CITRINE_UI_PAYMENT_PUBLIC_URL:-}
     ports:
       - 3000:3000
     depends_on:
@@ -102,11 +111,11 @@ services:
     profiles:
       - ocpi
     environment:
-      APP_NAME: 'ocpi'
-      APP_ENV: 'docker'
-      DB_HOST: 'ocpp-db'
-      AMQP_URL: 'amqp://guest:guest@amqp-broker:5672'
-      AMQP_EXCHANGE: 'citrineos'
+      APP_NAME: "ocpi"
+      APP_ENV: "docker"
+      DB_HOST: "ocpp-db"
+      AMQP_URL: "amqp://guest:guest@amqp-broker:5672"
+      AMQP_EXCHANGE: "citrineos"
     ports:
       - 8085:8085
       # - 9229:9229
@@ -118,14 +127,56 @@ services:
       citrine:
         condition: service_healthy
 
+  # The payment server and its driver pages (/, /checkout, /charging, /receipt), on one port.
+  # No image of it is published yet, so it is always built from local source.
+  citrineos-payment:
+    image: citrineos-payment:local
+    build:
+      context: .
+      dockerfile: ./apps/payment/deploy.Dockerfile
+    pull_policy: build
+    profiles:
+      - payment
+    # docker.env has the stack's settings; .env.local, if there, your Stripe keys and overrides.
+    environment:
+      APP_NAME: "payment"
+      APP_ENV: "docker"
+      DB_HOST: "ocpp-db"
+      AMQP_URL: "amqp://guest:guest@amqp-broker:5672"
+      AMQP_EXCHANGE: "citrineos"
+    env_file:
+      - path: ./apps/payment/docker.env
+      - path: ./apps/payment/.env.local
+        required: false
+    ports:
+      - 9010:9010
+    depends_on:
+      ocpp-db:
+        condition: service_healthy
+      amqp-broker:
+        condition: service_healthy
+      # Runs Core's migrations, which the payment tables build on.
+      citrine:
+        condition: service_healthy
+    healthcheck:
+      test: [
+          "CMD-SHELL",
+          'node -e "fetch(''http://127.0.0.1:9010/health'').then((r) => process.exit(r.ok ? 0 : 1),
+          () => process.exit(1))"',
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
   amqp-broker:
     image: rabbitmq:3-management
     ports:
       - 15672:15672
       - 5672:5672
     environment:
-      RABBITMQ_DEFAULT_USER: 'guest'
-      RABBITMQ_DEFAULT_PASS: 'guest'
+      RABBITMQ_DEFAULT_USER: "guest"
+      RABBITMQ_DEFAULT_PASS: "guest"
     volumes:
       - ./apps/ocpp-server/data/rabbitmq:/var/lib/rabbitmq
     healthcheck:
@@ -144,9 +195,10 @@ services:
     environment:
       POSTGRES_DB: citrine
       POSTGRES_USER: citrine
-      POSTGRES_PASSWORD: 'citrine'
+      POSTGRES_PASSWORD: "citrine"
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -p 5432 -U citrine -d citrine']
+      test:
+        ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U citrine -d citrine"]
       interval: 5s
       timeout: 10s
       retries: 5
@@ -164,11 +216,12 @@ services:
         condition: service_healthy
     environment:
       HASURA_GRAPHQL_DATABASE_URL: postgres://citrine:citrine@ocpp-db:5432/citrine
-      HASURA_GRAPHQL_ENABLE_CONSOLE: 'true'
-      HASURA_GRAPHQL_DEV_MODE: 'true'
+      HASURA_GRAPHQL_ENABLE_CONSOLE: "true"
+      HASURA_GRAPHQL_DEV_MODE: "true"
       HASURA_GRAPHQL_ENABLED_LOG_TYPES: startup, http-log, webhook-log, websocket-log, query-log
-      HASURA_GRAPHQL_ENABLE_TELEMETRY: 'false'
-      HASURA_GRAPHQL_METADATA_DEFAULTS: "{\"backend_configs\":{\"dataconnector\":{\"a\
+      HASURA_GRAPHQL_ENABLE_TELEMETRY: "false"
+      HASURA_GRAPHQL_METADATA_DEFAULTS:
+        "{\"backend_configs\":{\"dataconnector\":{\"a\
         thena\":{\"uri\":\"http://data-connector-agent:8081/api/v1/athena\"},\"\
         mariadb\":{\"uri\":\"http://data-connector-agent:8081/api/v1/mariadb\"},\
         \"mysql8\":{\"uri\":\"http://data-connector-agent:8081/api/v1/mysql\"},\
@@ -176,7 +229,7 @@ services:
         \"snowflake\":{\"uri\":\"http://data-connector-agent:8081/api/v1/snowfl\
         ake\"}}}}"
     healthcheck:
-      test: ['CMD', 'curl', '-f', 'http://graphql-engine:8080/healthz']
+      test: ["CMD", "curl", "-f", "http://graphql-engine:8080/healthz"]
       interval: 5s
       timeout: 10s
       retries: 20
