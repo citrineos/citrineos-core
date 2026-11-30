@@ -83,6 +83,7 @@
       "ocpp.smartcharging.getChargingProfiles",
       "ocpp.smartcharging.getCompositeSchedule",
       "ocpp.smartcharging.setChargingProfile",
+      "ocpp.transactions.clearTariffs",
       "ocpp.transactions.costUpdated",
       "ocpp.transactions.getTransactionStatus",
       "ocpp.transactions.setDefaultTariff",
@@ -94,6 +95,12 @@
       "ocpprouter.tlsReload.post",
       "ocpprouter.websocketMapping.delete",
       "ocpprouter.websocketMapping.put",
+      "payment.accounts.delete",
+      "payment.accounts.get",
+      "payment.accounts.put",
+      "payment.checkouts.cancel",
+      "payment.checkouts.get",
+      "payment.checkouts.settle",
       "permissions.get"
     ]
   },
@@ -175,6 +182,7 @@
       "ocpp.smartcharging.getChargingProfiles",
       "ocpp.smartcharging.getCompositeSchedule",
       "ocpp.smartcharging.setChargingProfile",
+      "ocpp.transactions.clearTariffs",
       "ocpp.transactions.costUpdated",
       "ocpp.transactions.getTransactionStatus",
       "ocpp.transactions.setDefaultTariff",
@@ -182,7 +190,12 @@
       "ocpprouter.subscription.get",
       "ocpprouter.subscription.post",
       "ocpprouter.tlsReload.post",
-      "ocpprouter.websocketMapping.put"
+      "ocpprouter.websocketMapping.put",
+      "payment.accounts.get",
+      "payment.accounts.put",
+      "payment.checkouts.cancel",
+      "payment.checkouts.get",
+      "payment.checkouts.settle"
     ]
   },
   "partner": {
