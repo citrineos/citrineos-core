@@ -44,6 +44,32 @@ insert_permissions:
       columns: '*'
     comment: ''
 select_permissions:
+  - role: evweb_reader
+    permission:
+      columns:
+        - id
+        - stationId
+        - connectorId
+        - evseTypeConnectorId
+        - type
+        - maximumPowerWatts
+        - status
+        - timestamp
+        - tariffId
+      filter: {}
+  - role: evcustomer
+    permission:
+      columns:
+        - id
+        - stationId
+        - connectorId
+        - evseTypeConnectorId
+        - type
+        - maximumPowerWatts
+        - status
+        - timestamp
+        - tariffId
+      filter: {}
   - role: user
     permission:
       columns: '*'

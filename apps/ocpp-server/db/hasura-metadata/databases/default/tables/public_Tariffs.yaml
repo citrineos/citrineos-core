@@ -46,6 +46,24 @@ insert_permissions:
       columns: '*'
     comment: ''
 select_permissions:
+  - role: evweb_reader
+    permission:
+      columns:
+        - id
+        - currency
+        - pricePerKwh
+        - pricePerMin
+        - pricePerSession
+      filter: {}
+  - role: evcustomer
+    permission:
+      columns:
+        - id
+        - currency
+        - pricePerKwh
+        - pricePerMin
+        - pricePerSession
+      filter: {}
   - role: user
     permission:
       columns: '*'

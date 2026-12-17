@@ -81,6 +81,20 @@ array_relationships:
           id: transactionDatabaseId
           createdAt: transactionCreatedAt
 select_permissions:
+  - role: evcustomer
+    permission:
+      columns:
+        - id
+        - transactionId
+        - isActive
+        - totalKwh
+        - meterStart
+        - startTime
+        - endTime
+        - stoppedReason
+        - authorizationId
+        - createdAt
+      filter: {}
   - role: user
     permission:
       columns: "*"

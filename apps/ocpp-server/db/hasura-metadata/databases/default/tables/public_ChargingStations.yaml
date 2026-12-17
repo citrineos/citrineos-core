@@ -136,6 +136,30 @@ insert_permissions:
       columns: '*'
     comment: ''
 select_permissions:
+  - role: evweb_reader
+    permission:
+      columns:
+        - id
+        - ocppConnectionName
+        - isOnline
+        - latestOcppMessageTimestamp
+        - chargePointVendor
+        - chargePointModel
+        - coordinates
+        - locationId
+      filter: {}
+  - role: evcustomer
+    permission:
+      columns:
+        - id
+        - ocppConnectionName
+        - isOnline
+        - latestOcppMessageTimestamp
+        - chargePointVendor
+        - chargePointModel
+        - coordinates
+        - locationId
+      filter: {}
   - role: user
     permission:
       columns: '*'

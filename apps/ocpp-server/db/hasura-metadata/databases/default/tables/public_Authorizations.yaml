@@ -47,6 +47,21 @@ array_relationships:
           name: LocalListAuthorizations
           schema: public
 insert_permissions:
+  - role: evcustomer
+    permission:
+      check:
+        idTokenType:
+          _eq: Central
+      columns:
+        - idToken
+        - idTokenType
+        - status
+        - cacheExpiryDateTime
+        - concurrentTransaction
+        - tenantId
+        - createdAt
+        - updatedAt
+        - additionalInfo
   - role: user
     permission:
       check:
@@ -55,6 +70,13 @@ insert_permissions:
       columns: '*'
     comment: ''
 select_permissions:
+  - role: evcustomer
+    permission:
+      columns:
+        - id
+      filter:
+        idTokenType:
+          _eq: Central
   - role: user
     permission:
       columns: '*'
@@ -64,6 +86,18 @@ select_permissions:
       allow_aggregations: true
     comment: ''
 update_permissions:
+  - role: evcustomer
+    permission:
+      columns:
+        - status
+        - cacheExpiryDateTime
+        - updatedAt
+      filter:
+        idTokenType:
+          _eq: Central
+      check:
+        idTokenType:
+          _eq: Central
   - role: user
     permission:
       columns: '*'

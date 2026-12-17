@@ -32,6 +32,32 @@ insert_permissions:
       columns: '*'
     comment: ''
 select_permissions:
+  - role: evweb_reader
+    permission:
+      columns:
+        - id
+        - name
+        - address
+        - city
+        - postalCode
+        - country
+        - timeZone
+        - publishUpstream
+        - coordinates
+      filter: {}
+  - role: evcustomer
+    permission:
+      columns:
+        - id
+        - name
+        - address
+        - city
+        - postalCode
+        - country
+        - timeZone
+        - publishUpstream
+        - coordinates
+      filter: {}
   - role: user
     permission:
       columns: '*'

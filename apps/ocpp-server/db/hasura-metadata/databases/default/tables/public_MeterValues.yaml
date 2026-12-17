@@ -39,6 +39,14 @@ object_relationships:
           transactionEventId: id
           transactionCreatedAt: transactionCreatedAt
 select_permissions:
+  - role: evcustomer
+    permission:
+      columns:
+        - timestamp
+        - sampledValue
+        - transactionDatabaseId
+        - transactionCreatedAt
+      filter: {}
   - role: user
     permission:
       columns: "*"
