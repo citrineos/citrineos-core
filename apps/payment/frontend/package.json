@@ -29,7 +29,7 @@
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
-    "vite": "7.3.7",
+    "vite": "7.3.8",
     "vitest": "catalog:"
   }
 }
