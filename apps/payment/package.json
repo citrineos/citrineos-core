@@ -49,7 +49,7 @@
     "@citrineos/dal": "workspace:*",
     "@citrineos/types": "workspace:*",
     "@fastify/rate-limit": "11.2.1",
-    "@fastify/static": "10.1.5",
+    "@fastify/static": "10.1.12",
     "amqplib": "catalog:",
     "cross-env": "catalog:",
     "drizzle-orm": "catalog:",
